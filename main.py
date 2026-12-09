@@ -15,18 +15,29 @@ ENTRY_LINE = (
 CHAR_LIMIT = 200
 
 
-def main():
-    if not 1 <= len(ENTRY_LINE) <= CHAR_LIMIT:
+def validate_entry(entry):
+    if not isinstance(entry, str):
+        raise ValueError("entry must be a string")
+    if not 1 <= len(entry) <= CHAR_LIMIT:
         raise ValueError(
-            f"entry is {len(ENTRY_LINE)} characters; limit is {CHAR_LIMIT}"
+            f"entry is {len(entry)} characters; limit is {CHAR_LIMIT}"
         )
-    if "\n" in ENTRY_LINE:
+    if entry != entry.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if any(ch in entry for ch in ("\n", "\r", "\x0b", "\x0c", "\u2028", "\u2029")):
         raise ValueError("entry must be a single line")
-    out_dir = os.environ.get("OUTPUT_DIR", "/output")
+
+
+def main():
+    validate_entry(ENTRY_LINE)
+    out_dir = os.environ.get("OUTPUT_DIR", "/output") or "/output"
     os.makedirs(out_dir, exist_ok=True)
     target = os.path.join(out_dir, "entry.txt")
-    with open(target, "w", encoding="utf-8") as handle:
+    with open(target, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(ENTRY_LINE + "\n")
+    with open(target, encoding="utf-8") as handle:
+        if handle.read() != ENTRY_LINE + "\n":
+            raise ValueError("written entry does not match the validated entry")
     print(f"wrote {len(ENTRY_LINE)} characters to {target}")
 
 
